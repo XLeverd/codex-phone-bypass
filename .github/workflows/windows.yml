@@ -1,0 +1,56 @@
+name: Test and package Windows
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements.txt pyinstaller==6.16.0
+      - run: python -m unittest discover -s tests -v
+      - run: python -m PyInstaller --clean --onefile --console --name codex-phone-bypass main.py
+      - name: Smoke-test the actual executable
+        shell: pwsh
+        run: |
+          $env:LOCALAPPDATA = Join-Path $env:RUNNER_TEMP 'codex-proxy-smoke'
+          '0' | & ./dist/codex-phone-bypass.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Executable smoke test failed' }
+          if (!(Test-Path "$env:LOCALAPPDATA/codex-phone-bypass/credentials.dat")) { throw 'Store was not created' }
+          '0' | & ./dist/codex-phone-bypass.exe
+          if ($LASTEXITCODE -ne 0) { throw 'Encrypted store could not be reopened' }
+      - name: Package
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist/codex-phone-bypass.exe, README.md -DestinationPath dist/codex-phone-bypass-windows-x64.zip
+          $hash = (Get-FileHash dist/codex-phone-bypass-windows-x64.zip -Algorithm SHA256).Hash.ToLower()
+          "$hash  codex-phone-bypass-windows-x64.zip" | Set-Content -Encoding ascii dist/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: |
+            dist/codex-phone-bypass-windows-x64.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-x64
+          path: release
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" release/* --verify-tag --title "Codex Phone Bypass $GITHUB_REF_NAME" --notes-file RELEASE.md
