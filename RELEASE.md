@@ -1,10 +1,21 @@
-## GPT-модели без отдельной проверки номера в Codex
+## English
 
-Подключайте модели из своего тарифа ChatGPT к Codex CLI, OpenCode и другим агентам через **Sign in with ChatGPT**, без отдельного входа в Codex. Если OpenAI запросит проверку при входе в сам ChatGPT, утилита её не обходит.
+Use GPT models from your ChatGPT plan in Codex CLI, OpenCode, and other agents without a separate Codex sign-in or its phone verification. The app uses Sign in with ChatGPT and does not bypass checks during ChatGPT sign-in itself.
 
-- Windows x64: распакуйте ZIP и запустите `codex-phone-bypass.exe`.
-- Вход SIWC из меню, отдельный локальный ключ, Responses и Chat Completions.
-- Живой мониторинг через отдельно подключаемую личную веб-сессию: `/account`, `/limits`, `/resets`.
-- Инструкция для Codex, OpenCode V2 и других агентов включена в архив.
+- **Windows x64:** extract the ZIP and run `codex-phone-bypass.exe`. Python is not required.
+- **Local proxy:** sign in and manage your local key from the console menu. The proxy stops when you close the window.
+- **Live usage:** connect your ChatGPT web session for `/account`, `/limits`, and `/resets`.
+- **Setup:** see the bilingual README for Codex CLI, OpenCode V2, and other OpenAI-compatible clients.
 
-Сборка не подписана. Перед запуском сравните SHA-256 ZIP с `SHA256SUMS.txt`. Прокси работает только в открытом окне и слушает только localhost.
+The executable is unsigned. Verify the ZIP against `SHA256SUMS.txt` before running it.
+
+## Русский
+
+Используйте GPT-модели из своего тарифа ChatGPT в Codex CLI, OpenCode и других агентах без отдельного входа в Codex и проверки номера для этого входа. Утилита использует Sign in with ChatGPT и не обходит проверки при входе в сам ChatGPT.
+
+- **Windows x64:** распакуйте ZIP и запустите `codex-phone-bypass.exe`. Python не нужен.
+- **Локальный прокси:** войдите и настройте локальный ключ через меню консоли. При закрытии окна прокси останавливается.
+- **Живые лимиты:** подключите веб-сессию ChatGPT для `/account`, `/limits` и `/resets`.
+- **Настройка:** в двуязычном README есть инструкции для Codex CLI, OpenCode V2 и других OpenAI-совместимых клиентов.
+
+Исполняемый файл не подписан. Перед запуском проверьте ZIP по `SHA256SUMS.txt`.

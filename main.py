@@ -13,7 +13,7 @@ from credentials import APP, Problem, Store, login
 from monitor import session_cookies, usage
 from proxy import make_server
 
-VERSION = '0.1.0'
+VERSION = '1.0.0'
 URL = 'http://127.0.0.1:8787'
 
 
