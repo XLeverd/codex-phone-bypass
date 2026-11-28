@@ -78,11 +78,9 @@ def menu(store):
 
 def main():
     try:
-        # Claim the port before opening credentials; prevents concurrent writers.
         with make_server(None) as listener:
             address = listener.server_address
             store = Store()
-            # Attach the store without opening a second listener.
             listener.store = store
             worker = threading.Thread(target=listener.serve_forever, daemon=True)
             worker.start()

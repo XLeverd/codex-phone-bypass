@@ -77,7 +77,6 @@ def chat_body(body):
 
 
 def sse_events(response):
-    # requests.iter_lines reads forward in small blocks; this keeps SSE interactive.
     for line in response.iter_lines(chunk_size=256):
         if line.startswith(b'data:') and line[5:].strip() != b'[DONE]':
             yield json.loads(line[5:])
