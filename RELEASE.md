@@ -1,4 +1,6 @@
-## Первый приватный релиз
+## GPT-модели без отдельной проверки номера в Codex
+
+Подключайте модели из своего тарифа ChatGPT к Codex CLI, OpenCode и другим агентам через **Sign in with ChatGPT**, без отдельного входа в Codex. Если OpenAI запросит проверку при входе в сам ChatGPT, утилита её не обходит.
 
 - Windows x64: распакуйте ZIP и запустите `codex-phone-bypass.exe`.
 - Вход SIWC из меню, отдельный локальный ключ, Responses и Chat Completions.
