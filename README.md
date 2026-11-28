@@ -4,11 +4,18 @@
 
 ## English
 
-**Use GPT models from your ChatGPT plan in Codex CLI, OpenCode, and other agents without signing in to Codex separately or verifying a phone number for that sign-in.**
+**Use GPT models for Codex and other agents through your ChatGPT plan, without signing in to Codex separately or verifying a phone number for that sign-in.**
 
 This local Python console app provides an OpenAI-compatible API through the official **Sign in with ChatGPT (SIWC)** flow. It reads live usage limits and reset times separately from your personal ChatGPT web session.
 
+**Models and limits.** The proxy uses the [model catalog available to your account through SIWC](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference), not the model picker in ChatGPT web chat. `/limits` and `/resets` show the account’s Codex usage windows and reset times, not ChatGPT chat message limits. SIWC requests use your ChatGPT plan and can also hit a [separate app-specific limit](https://developers.openai.com/siwc/ui-ux-guidelines#offer-options-when-users-reach-a-usage-limit), so the Codex usage windows do not guarantee that a proxy request will succeed.
+
 No phone number is needed for a separate Codex sign-in because the app does not use that flow. If OpenAI asks you to verify your identity when signing in to ChatGPT itself, the app does not bypass that check.
+
+### Security
+
+1. **Account safety.** For normal personal use with one or a few of your own accounts, the app uses OpenAI’s documented OAuth flow for inference. The [Codex app-server guide](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server) confirms that this flow does not require a separate Codex sign-in. That is not a guarantee against account restrictions: OpenAI does not publish a safe number of accounts, and bulk use can raise abuse concerns or trigger checks. Do not use multiple accounts to get around limits or verification.
+2. **Local credential storage.** The app does not upload the browser export or share your credentials with the project authors or third parties. It stores OAuth credentials and the imported ChatGPT session cookies on your device (DPAPI-encrypted on Windows). It sends credentials only to OpenAI services as needed: OAuth tokens for authentication and inference, and web session credentials to `chatgpt.com` for usage monitoring. Agents connecting to the proxy use a separate local key.
 
 ### Windows quick start
 
@@ -105,11 +112,18 @@ The Windows executable is in `dist/`. GitHub Actions builds and tests it on Wind
 
 ## Русский
 
-**Используйте GPT-модели из своего тарифа ChatGPT в Codex CLI, OpenCode и других агентах — без отдельного входа в Codex и проверки номера телефона для этого входа.**
+**Используйте GPT-модели для Codex и других агентов через свой тариф ChatGPT — без отдельного входа в Codex и проверки номера телефона для этого входа.**
 
 Локальная консольная утилита на Python предоставляет OpenAI-совместимый API поверх официального **Sign in with ChatGPT (SIWC)**. Живые лимиты и время сброса читаются отдельно из личной веб-сессии ChatGPT.
 
+**Модели и лимиты.** Прокси использует [каталог моделей, доступных вашему аккаунту через SIWC](https://developers.openai.com/siwc/token-sharing-open-source/models-and-inference), а не список моделей из веб-чата ChatGPT. `/limits` и `/resets` показывают квоты Codex и время их сброса, а не лимиты сообщений в чате ChatGPT. Запросы SIWC используют ваш тариф ChatGPT и могут упереться в [отдельный лимит приложения](https://developers.openai.com/siwc/ui-ux-guidelines#offer-options-when-users-reach-a-usage-limit), поэтому по остаткам квот Codex нельзя гарантировать, что запрос через прокси пройдёт.
+
 Номер не нужен **для отдельного входа в Codex**, потому что этот вход не используется. Если OpenAI запросит проверку при самом входе в ChatGPT, утилита её не обходит.
+
+### Безопасность
+
+1. **Безопасность аккаунта.** При обычном личном использовании одного или нескольких своих аккаунтов утилита отправляет запросы к моделям через документированный OAuth OpenAI. В [документации Codex app-server](https://developers.openai.com/siwc/token-sharing-open-source/codex-app-server) прямо сказано, что для этого способа не нужен отдельный вход в Codex. Это не гарантия отсутствия ограничений: OpenAI не публикует безопасное число аккаунтов, а массовое использование может вызвать подозрение в злоупотреблении или дополнительные проверки. Не используйте несколько аккаунтов для обхода лимитов или проверок.
+2. **Локальное хранение секретов.** Утилита не загружает файл экспорта веб-сессии на сервер и не передаёт ваши данные для входа авторам проекта или третьим лицам. OAuth-данные и импортированные сессионные cookies ChatGPT хранятся на вашем устройстве (на Windows — с шифрованием DPAPI). Данные для входа отправляются только сервисам OpenAI по назначению: OAuth-токены — для авторизации и запросов к моделям, данные веб-сессии — на `chatgpt.com` для чтения лимитов. Агенты подключаются к прокси с отдельным локальным ключом.
 
 ### Windows: быстрый старт
 
