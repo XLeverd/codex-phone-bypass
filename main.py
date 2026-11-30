@@ -13,8 +13,30 @@ from credentials import APP, Problem, Store, login
 from monitor import session_cookies, usage
 from proxy import make_server
 
-VERSION = '1.0.0'
+VERSION = '1.2.0'
 URL = 'http://127.0.0.1:8787'
+
+
+def switch_account(store):
+    profiles = list(store.profiles().items())
+    if not profiles:
+        raise Problem('No saved accounts. Sign in first.')
+    active = (store.data.get('oauth') or {}).get('client')
+    for index, (client, profile) in enumerate(profiles, 1):
+        oauth = profile['oauth']
+        label = oauth.get('email') or 'Account without a verified email'
+        marker = ' [active]' if client == active else ''
+        print(f'  {index}  {label}{marker}')
+    choice = input('Account number (Enter cancels): ').strip()
+    if not choice:
+        return
+    if not choice.isascii() or not choice.isdecimal() or len(choice) > len(str(len(profiles))):
+        raise Problem('Invalid account number.')
+    index = int(choice)
+    if not 1 <= index <= len(profiles):
+        raise Problem('Invalid account number.')
+    store.activate(profiles[index - 1][0])
+    print('Active account switched. The local proxy key is unchanged.')
 
 
 def menu(store):
@@ -30,8 +52,10 @@ def menu(store):
         print('  4  Show local agent key and server address')
         print('  5  Generate a new local agent key')
         print('  6  Remove browser session from this app')
-        print('  7  Sign in as a different ChatGPT account')
+        print('  7  Add another ChatGPT account in this browser')
         print('  8  Open ChatGPT Usage in browser')
+        print('  9  Sign in on another device / paste callback URL')
+        print(' 10  List saved accounts and switch active account')
         print('  0  Exit and stop proxy')
         try:
             choice = input('\n> ').strip()
@@ -40,6 +64,14 @@ def menu(store):
             if choice in ('1', '7'):
                 login(store, new_account=choice == '7')
                 print('ChatGPT plan usage connected.')
+            elif choice == '9':
+                mode = input('Reconnect the active account or add another? [R/a] ').strip().lower() if account else 'a'
+                if mode not in ('', 'r', 'a'):
+                    raise Problem('Choose R to reconnect or A to add another account.')
+                login(store, new_account=mode == 'a', manual=True)
+                print('ChatGPT plan usage connected.')
+            elif choice == '10':
+                switch_account(store)
             elif choice == '2':
                 if not account.get('email'):
                     raise Problem('Sign in with ChatGPT before attaching a browser session.')

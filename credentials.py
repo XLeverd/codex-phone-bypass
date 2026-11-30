@@ -7,7 +7,9 @@ import tempfile
 import threading
 import time
 import uuid
+import warnings
 import webbrowser
+from getpass import GetPassWarning, getpass
 from hashlib import sha256
 from base64 import urlsafe_b64encode
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -57,6 +59,12 @@ class Store:
     def update(self, **entries):
         with self.lock:
             data = {**self.data, **entries}
+            if data.get('oauth'):
+                client = data['oauth'].get('client')
+                if client:
+                    data['profiles'] = {**data.get('profiles', {}), client: {
+                        'oauth': data['oauth'], 'web': data.get('web'),
+                    }}
             self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             fd, tmp = tempfile.mkstemp(dir=self.path.parent)
             try:
@@ -68,6 +76,29 @@ class Store:
             finally:
                 Path(tmp).unlink(missing_ok=True)
             self.data = data
+
+    def profiles(self):
+        with self.lock:
+            profiles = self.data.get('profiles', {}).copy()
+            oauth = self.data.get('oauth') or {}
+            if oauth.get('client'):
+                profiles[oauth['client']] = {'oauth': oauth, 'web': self.data.get('web')}
+            return profiles
+
+    def activate(self, client):
+        with self.lock:
+            profiles = self.profiles()
+            if client not in profiles:
+                raise Problem('Account not found.')
+            self.update(profiles=profiles, **profiles[client])
+
+    def save_login(self, record):
+        with self.lock:
+            profiles = self.profiles()
+            previous = profiles.get(record['client']) or {}
+            if previous and previous['oauth']['sub'] != record['sub']:
+                raise Problem('The returned identity does not match this sign-in.')
+            self.update(profiles=profiles, oauth=record, web=previous.get('web'))
 
     def access(self):
         with self.lock:
@@ -103,7 +134,27 @@ def token_record(result, client, old):
             'scope': scope, 'expires': time.time() + int(result.get('expires_in', 3600))}
 
 
-def login(store, new_account=False):
+def callback_query(url, callback, state):
+    try:
+        parts = urlsplit(url)
+        expected = urlsplit(callback)
+        if (parts.scheme, parts.netloc, parts.path, parts.fragment) != (
+                expected.scheme, expected.netloc, expected.path, ''):
+            raise ValueError
+        values = parse_qs(parts.query, keep_blank_values=True, max_num_fields=32)
+        if any(len(value) != 1 for value in values.values()):
+            raise ValueError
+        query = {key: value[0] for key, value in values.items()}
+        if not secrets.compare_digest(query.get('state', '').encode(), state.encode()):
+            raise ValueError
+        if not (query.get('code') or query.get('error')):
+            raise ValueError
+        return query
+    except ValueError:
+        raise Problem('Invalid callback URL or sign-in state. Use the URL from this attempt.') from None
+
+
+def login(store, new_account=False, manual=False):
     old = {} if new_account else store.data.get('oauth') or {}
     client = old.get('client', 'dynamic_agent_client')
     state, nonce, verifier = (secrets.token_urlsafe(48) for _ in range(3))
@@ -119,11 +170,12 @@ def login(store, new_account=False):
             pass
 
         def do_GET(self):
-            path = urlsplit(self.path)
-            query = {k: v[0] for k, v in parse_qs(path.query).items() if len(v) == 1}
-            if (self.headers.get('Host') != f'127.0.0.1:{self.server.server_port}'
-                    or path.path != '/auth/callback' or not secrets.compare_digest(
-                        query.get('state', ''), state)):
+            try:
+                if self.headers.get('Host') != f'127.0.0.1:{self.server.server_port}':
+                    raise Problem('Invalid host.')
+                query = callback_query(f'http://127.0.0.1:{self.server.server_port}' + self.path,
+                                       callback, state)
+            except Problem:
                 self.send_error(400)
                 return
             received.update(query)
@@ -142,15 +194,32 @@ def login(store, new_account=False):
                       code_challenge_method='S256', code_challenge=challenge)
         if client == 'dynamic_agent_client':
             params['agent_name_hint'] = APP
-        elif old.get('id_token'):
+        elif old.get('id_token') and not manual:
             params['id_token_hint'] = old['id_token']
         url = AUTH + '/api/accounts/authorize?' + urlencode(params)
-        if not webbrowser.open(url):
-            print('Open this private sign-in link on this computer:', url)
-        print('Waiting up to 3 minutes for browser consent…')
         deadline = time.monotonic() + 180
-        while not received and time.monotonic() < deadline:
-            server.handle_request()
+        if manual:
+            print('Open this private sign-in link in a browser on your other device:', url)
+            print('After consent, the browser may show a connection error. Copy its full address.')
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter('error', GetPassWarning)
+                    pasted = getpass('Paste the callback URL here within 3 minutes (hidden; Enter cancels): ').strip()
+            except (EOFError, KeyboardInterrupt):
+                raise Problem('Sign-in cancelled.') from None
+            except GetPassWarning:
+                raise Problem('Use an interactive terminal that supports hidden input.') from None
+            if not pasted:
+                raise Problem('Sign-in cancelled.')
+            if time.monotonic() >= deadline:
+                raise Problem('Sign-in timed out. Start a new attempt.')
+            received.update(callback_query(pasted, callback, state))
+        else:
+            if not webbrowser.open(url):
+                print('Open this private sign-in link on this computer:', url)
+            print('Waiting up to 3 minutes for browser consent…')
+            while not received and time.monotonic() < deadline:
+                server.handle_request()
     if not received.get('code') or 'error' in received:
         raise Problem('Sign-in timed out or consent was not granted.')
     issued = received.get('client_id') or old.get('client') or ''
@@ -169,4 +238,4 @@ def login(store, new_account=False):
     if claims.get('email_verified') is False:
         email = None
     record.update(sub=claims['sub'], email=email, id_token=token)
-    store.update(oauth=record, web=store.data.get('web') if old else None)
+    store.save_login(record)

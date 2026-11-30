@@ -24,6 +24,12 @@ No phone number is needed for a separate Codex sign-in because the app does not 
 3. Select **4** to copy the address and local API key. This is not your OpenAI OAuth token. Option **5** immediately invalidates the previous local key.
 4. For monitoring, select **2** and provide the path to a local browser session export from the same **personal** account. Option **3** displays current usage.
 
+#### Sign in from another device or switch accounts
+
+- On a VPS, select **9** and open the private OpenAI sign-in link on your own device. After consent, the browser may show a connection error at `http://127.0.0.1:<port>/auth/callback`. Copy the **full URL from the address bar** and paste it into the VPS console within three minutes. The prompt hides the URL; do not send it in chat or save it to a file. No SSH port forwarding or public callback port is needed.
+- To add another account, use **7** in a local browser, or choose **A** under **9**. The new account becomes active. Use **10** to list saved accounts and switch between them. New proxy requests use the active account; the local proxy key stays the same. The proxy does not rotate accounts automatically.
+- Each account has its own OAuth credentials and optional web session for usage monitoring. Switching restores that account’s saved web session, if any. An existing single-account store is recognized automatically. On a Linux VPS, all saved secrets are unencrypted at rest; run the proxy under a dedicated non-root user and protect the credential file and backups.
+
 #### Connect your web session
 
 The app accepts Playwright `storage_state` JSON (`cookies` with `name`, `value`, and `domain` fields). Create the file locally, on the computer running the proxy. If you do not have an export yet, use a machine with Python and run `python -m pip install playwright` and `python -m playwright install chromium`, then:
@@ -131,6 +137,12 @@ The Windows executable is in `dist/`. GitHub Actions builds and tests it on Wind
 2. В меню выберите **1**. Войдите в ChatGPT в браузере и разрешите приложению использовать ваш тариф. Прокси слушает только `127.0.0.1:8787`, пока открыта консоль.
 3. Выберите **4**, чтобы скопировать адрес и локальный API-ключ. Это не ваш OAuth-токен OpenAI. Пункт **5** сразу отзывает прежний локальный ключ.
 4. Для мониторинга выберите **2** и укажите путь к локальному файлу сессии от того же **личного** аккаунта. Пункт **3** покажет текущие данные.
+
+#### Вход с другого устройства и переключение аккаунтов
+
+- На VPS выберите **9** и откройте приватную ссылку входа OpenAI на своём устройстве. После подтверждения браузер может показать ошибку подключения к `http://127.0.0.1:<порт>/auth/callback`. Скопируйте **полный URL из адресной строки** и вставьте его в консоль VPS в течение трёх минут. Ввод скрыт; не отправляйте URL в чат и не сохраняйте в файл. Не нужно пробрасывать порт по SSH или открывать его в интернет.
+- Чтобы добавить аккаунт, выберите **7** для входа в локальном браузере или **A** в пункте **9**. Новый аккаунт станет активным. Пункт **10** показывает список и позволяет переключиться. Новые запросы используют активный аккаунт, локальный ключ прокси не меняется. Автоматического переключения нет.
+- У каждого аккаунта свои OAuth-данные и необязательная веб-сессия для мониторинга. При переключении восстанавливается сохранённая веб-сессия этого аккаунта, если она есть. Старое хранилище с одним аккаунтом подхватывается автоматически. На Linux VPS секреты на диске не шифруются: запускайте прокси от отдельного пользователя без root-прав и защищайте файл с данными и его резервные копии.
 
 #### Подключение веб-сессии
 
